@@ -29,4 +29,4 @@
 - index.html и style.css отвечают за интерфейс.
 - three.min.js — локальная копия Three.js 0.160.1, лицензия MIT в THREE-LICENSE.txt.
 
-Для GitHub Pages используется корень ветки main. Все ресурсы подключены по относительным путям.
+При отправке изменений в main сценарий .github/workflows/pages.yml проверяет JavaScript и публикует только файлы игры и лицензию Three.js через GitHub Actions. Все ресурсы подключены по относительным путям.
