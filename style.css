@@ -44,10 +44,7 @@ svg {
 }
 #view {
   image-rendering: pixelated;
-  cursor: grab;
-}
-#view:active {
-  cursor: grabbing;
+  cursor: crosshair;
 }
 #glass {
   pointer-events: none;

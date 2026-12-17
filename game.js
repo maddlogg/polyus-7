@@ -83,15 +83,16 @@ for (const [x, z] of [
   [14, 14],
 ])
   walls.push({ x, z, w: 1.75, d: 1.55, type: "crate" });
+const view = $("view"),
+  panel = $("panel");
 let world;
 try {
-  world = makeWorld($("view"), nodes, walls);
+  world = makeWorld(view, nodes, walls);
 } catch (error) {
   $("loading").textContent =
     "Не удалось запустить 3D. Проверьте поддержку WebGL и аппаратное ускорение браузера.";
   throw error;
 }
-const panel = $("panel");
 const player = { x: 0, z: 10.8, yaw: 0, pitch: 0.065 };
 let progress = nodes.map(() => null),
   path = [],
@@ -226,6 +227,7 @@ function halt() {
   path = [];
 }
 function go(i) {
+  stopMouseLook();
   closePanel();
   halt();
   if (dist(player, nodes[i]) < 3.4 && atFront(nodes[i])) {
@@ -385,7 +387,7 @@ function menu() {
       "help",
       "ПОЛЮС-7",
       "Управление",
-      "WASD или левый джойстик — ходьба. Shift — бег. Для обзора перетаскивайте мышь или палец по экрану. Стрелки позволяют идти и поворачиваться.<br><br>Метка или M — маршрут. E — открыть узел рядом. Выберите ответ кнопкой 1 или 2. Esc — пауза или назад.",
+      "WASD или левый джойстик — ходьба. Shift — бег. Щёлкните по сцене и двигайте мышью для обзора. Esc вернёт курсор. На сенсорном экране проведите пальцем. Стрелки позволяют идти и поворачиваться.<br><br>Метка или M — маршрут. E — открыть узел рядом. Выберите ответ кнопкой 1 или 2. Esc при свободном курсоре — пауза или назад.",
     );
     row("Назад", menu);
   });
@@ -435,7 +437,8 @@ addEventListener("keydown", (e) => {
   }
   if (k === "Escape") {
     e.preventDefault();
-    menu();
+    if (mouseLook) stopMouseLook();
+    else menu();
     return;
   }
   if (k === "KeyE" && near !== -1) {
@@ -453,12 +456,27 @@ addEventListener("keydown", (e) => {
   keys.add(k);
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
-let look = null,
+let mouseLook = false,
+  look = null,
   stick = null,
   sx = 0,
   sy = 0;
 const clamp = (v, l, h) => Math.max(l, Math.min(v, h));
+function stopMouseLook() {
+  mouseLook = false;
+  $("lookHint").textContent = "Клик для обзора";
+  if (document.pointerLockElement === view) document.exitPointerLock();
+}
+document.addEventListener("pointerlockchange", () => {
+  if (document.pointerLockElement !== view || !mouseLook) stopMouseLook();
+});
+view.onmousemove = (e) => {
+  if (!mouseLook || panel.open) return;
+  player.yaw += e.movementX * 0.0025;
+  player.pitch = clamp(player.pitch - e.movementY * 0.0025, -1, 1.15);
+};
 function release() {
+  stopMouseLook();
   look = stick = null;
   sx = sy = 0;
   $("stick").firstChild.style.transform = "";
@@ -467,20 +485,27 @@ addEventListener("blur", () => {
   keys.clear();
   release();
 });
-$("view").onpointerdown = (e) => {
-  if (look || panel.open) return;
+view.onpointerdown = (e) => {
+  if (look || mouseLook || panel.open || e.button !== 0) return;
   halt();
+  if (e.pointerType === "mouse") {
+    mouseLook = true;
+    $("lookHint").textContent = "Esc — курсор";
+    // Без захвата курсора обзор работает в пределах окна.
+    view.requestPointerLock?.()?.catch(() => {});
+    return;
+  }
   look = { id: e.pointerId, x: e.clientX, y: e.clientY };
-  $("view").setPointerCapture(e.pointerId);
+  view.setPointerCapture(e.pointerId);
 };
-$("view").onpointermove = (e) => {
+view.onpointermove = (e) => {
   if (look?.id !== e.pointerId) return;
   player.yaw -= (e.clientX - look.x) * 0.005;
   player.pitch = clamp(player.pitch + (e.clientY - look.y) * 0.004, -1, 1.15);
   look.x = e.clientX;
   look.y = e.clientY;
 };
-$("view").onlostpointercapture = () => (look = null);
+view.onlostpointercapture = () => (look = null);
 $("stick").onpointerdown = (e) => {
   halt();
   stick = e.pointerId;
