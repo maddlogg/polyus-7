@@ -27,9 +27,8 @@ jobs:
       - name: Validate and stage the static game
         run: |
           node --check game.js
-          node --check world.js
           mkdir dist
-          cp index.html style.css game.js world.js three.min.js THREE-LICENSE.txt dist/
+          cp index.html style.css game.js three.min.js THREE-LICENSE.txt dist/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
